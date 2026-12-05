@@ -474,14 +474,19 @@ def write_outputs(rows, out):
         + "".join(f"<td class='{r.get(c, '')}' title='{esc(r.get(c + '_detail'))}'>{mark.get(r.get(c), '')}</td>" for c in CHECKS)
         + f"<td>{esc(r.get('hook') if r['status'] == 'ok' else r['status'])}</td><td>{esc(r.get('email'))}</td></tr>"
         for r in order)
+    emails = "".join(f"<h3>{i}. {esc(r['brand'])}</h3><p><small>To: {esc(r.get('email') or 'no public email found')}</small><br>"
+                     f"<b>Subject:</b> {esc(r['subject'])}</p><pre>{esc(r['body'])}</pre>" for i, r in enumerate(drafted, 1))
     (out / "report.html").write_text(f"""<!doctype html><meta charset="utf-8"><title>What an AI shopping agent sees</title>
 <style>body{{font:14px system-ui,sans-serif;margin:2rem;color:#222}}table{{border-collapse:collapse}}
 td,th{{padding:6px 10px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}}small{{color:#666}}
-.PASS{{color:#137333}}.FAIL{{color:#c5221f;font-weight:700}}.UNKNOWN{{color:#999}}</style>
+.PASS{{color:#137333}}.FAIL{{color:#c5221f;font-weight:700}}.UNKNOWN{{color:#999}}
+pre{{white-space:pre-wrap;font:inherit;max-width:42rem;background:#f5f5f5;padding:1rem;border-radius:6px}}</style>
 <h1>What an AI shopping agent sees</h1>
 <p>{len(rows)} stores scanned on {datetime.date.today()}. Hover a mark for the evidence. Nothing was sent.</p>
 <table><tr><th>Store</th><th>Platform</th><th>Score</th>{''.join(f'<th>{c}</th>' for c in CHECKS)}<th>Email leads with</th><th>Contact</th></tr>
 {trs}</table>
+<h2>The {len(drafted)} drafts</h2>
+{emails}
 """, encoding="utf-8")
 
     print(f"\n{len(rows)} stores scanned: {len(drafted)} drafts, {len(dropped)} dropped. See {out}/drafts.md and {out}/report.html")

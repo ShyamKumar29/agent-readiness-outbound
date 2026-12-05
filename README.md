@@ -16,7 +16,7 @@ It writes three files to `out/`:
 
 - `results.csv`: every fact found for every store, with the evidence
 - `drafts.md`: one email per store worth writing to, plus the dropped stores and the reason for each
-- `report.html`: one table of all the checks. Hover over a mark to see the evidence.
+- `report.html`: one table of all the checks, then the drafts. Hover over a mark to see the evidence.
 
 ## Who is on the list, and why
 
