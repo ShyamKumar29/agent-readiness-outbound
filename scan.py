@@ -430,9 +430,13 @@ def scan(lead):
 
 def safe_scan(lead):
     try:
-        return scan(lead)
+        row = scan(lead)
     except Exception as e:  # one broken store must not lose the whole run
-        return {**lead, "status": f"drop: scan error {type(e).__name__}: {e}"}
+        row = {**lead, "status": f"drop: scan error {type(e).__name__}: {e}"}
+    found = (f"DRAFT  {row['hook']}: {row.get(row['hook'] + '_detail', '')}" if row["status"] == "ok"
+             else "skip   " + row["status"].removeprefix("drop: "))
+    print(f"  {row['domain']:<24}{found[:90]}\n", end="", flush=True)  # one write per line, so threads don't interleave
+    return row
 
 
 def write_outputs(rows, out):
@@ -480,7 +484,7 @@ td,th{{padding:6px 10px;border-bottom:1px solid #ddd;text-align:left;vertical-al
 {trs}</table>
 """, encoding="utf-8")
 
-    print(f"{len(rows)} stores scanned: {len(drafted)} drafts, {len(dropped)} dropped. See {out}/drafts.md and {out}/report.html")
+    print(f"\n{len(rows)} stores scanned: {len(drafted)} drafts, {len(dropped)} dropped. See {out}/drafts.md and {out}/report.html")
     for c in CHECKS:
         vals = [r.get(c) for r in rows]
         print(f"  {c:<8} fail {vals.count('FAIL'):>2}  pass {vals.count('PASS'):>2}  unknown {vals.count('UNKNOWN'):>2}")
@@ -489,6 +493,8 @@ td,th{{padding:6px 10px;border-bottom:1px solid #ddd;text-align:left;vertical-al
 if __name__ == "__main__":
     with open(sys.argv[1] if len(sys.argv) > 1 else "leads.csv", newline="", encoding="utf-8") as f:
         leads = list(csv.DictReader(f))
+    sys.stdout.reconfigure(errors="replace")  # a store name the console can't print must not crash the run
+    print(f"Scanning {len(leads)} stores the way an AI shopping agent reads them...\n", flush=True)
     with cf.ThreadPoolExecutor(6) as pool:
         rows = list(pool.map(safe_scan, leads))
     write_outputs(rows, Path("out"))
